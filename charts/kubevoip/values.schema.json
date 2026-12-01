@@ -88,6 +88,11 @@
       },
       "required": ["create", "name"]
     },
+    "userNamespaces": {
+      "type": "boolean",
+      "description": "Enable pod user namespaces for the operator and managed runtime workloads.",
+      "default": false
+    },
     "rbac": {
       "type": "object",
       "additionalProperties": false,
