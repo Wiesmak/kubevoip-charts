@@ -27,14 +27,28 @@ spec:
         {{- include "kubevoip.labels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ include "kubevoip.serviceAccountName" . }}
+      {{- if .Values.userNamespaces }}
+      hostUsers: false
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
         runAsGroup: 65532
+        {{- if .Values.userNamespaces }}
+        seccompProfile:
+          type: RuntimeDefault
+        {{- end }}
       containers:
         - name: operator
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- if .Values.userNamespaces }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          {{- end }}
           {{- if .Values.operator.highAvailability.enabled }}
           command:
             - /bin/sh
@@ -72,6 +86,8 @@ spec:
             - --namespace={{ .Release.Namespace }}
           {{- end }}
           env:
+            - name: KUBEVOIP_USER_NAMESPACES
+              value: {{ .Values.userNamespaces | quote }}
             - name: KUBEVOIP_NAMESPACE
               valueFrom:
                 fieldRef:

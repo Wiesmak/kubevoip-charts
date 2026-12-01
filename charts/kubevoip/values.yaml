@@ -19,6 +19,7 @@ rtpengineImage:
 serviceAccount:
   create: true
   name: ''
+userNamespaces: false
 rbac:
   create: true
 resources: {}
