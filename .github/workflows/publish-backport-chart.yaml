@@ -1,0 +1,43 @@
+name: Publish backport chart
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Commit SHA of the chart to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+
+      - uses: azure/setup-helm@v5
+
+      - run: helm lint ./charts/kubevoip
+      - run: helm lint ./charts/kubevoip --set userNamespaces=true
+
+      - run: helm package ./charts/kubevoip --destination /tmp/charts
+
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GHCR_TOKEN" | helm registry login ghcr.io \
+            --username "$GITHUB_ACTOR" \
+            --password-stdin
+
+      - name: Publish chart
+        run: |
+          helm push /tmp/charts/kubevoip-0.6.8-userns.1.tgz \
+            oci://ghcr.io/wiesmak/charts
