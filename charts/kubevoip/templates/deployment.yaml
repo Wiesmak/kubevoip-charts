@@ -84,6 +84,7 @@ spec:
           {{- else }}
           args:
             - --namespace={{ .Release.Namespace }}
+            - --standalone
           {{- end }}
           env:
             - name: KUBEVOIP_USER_NAMESPACES
