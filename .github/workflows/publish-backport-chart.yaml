@@ -1,6 +1,8 @@
 name: Publish backport chart
 
 on:
+  push:
+    tags: ['**']
   workflow_dispatch:
     inputs:
       source_sha:
@@ -14,20 +16,19 @@ permissions:
 
 jobs:
   publish:
+    if: github.repository == 'Wiesmak/kubevoip-charts' && !github.event.deleted
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.source_sha }}
+          ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
 
       - uses: azure/setup-helm@v5
 
       - run: helm lint ./charts/kubevoip
       - run: helm lint ./charts/kubevoip --set userNamespaces=true
-
-      - run: helm package ./charts/kubevoip --destination /tmp/charts
 
       - name: Authenticate to GHCR
         env:
@@ -37,7 +38,17 @@ jobs:
             --username "$GITHUB_ACTOR" \
             --password-stdin
 
-      - name: Publish chart
+      - name: Package and publish chart
         run: |
-          helm push /tmp/charts/kubevoip-0.6.8-userns.1.tgz \
-            oci://ghcr.io/wiesmak/charts
+          version_args=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            case "$GITHUB_REF_NAME" in
+              chart-v*) chart_version=${GITHUB_REF_NAME#chart-v} ;;
+              *) chart_version=${GITHUB_REF_NAME#v} ;;
+            esac
+            version_args=(--version "$chart_version")
+          fi
+
+          package_dir=$(mktemp -d)
+          helm package ./charts/kubevoip --destination "$package_dir" "${version_args[@]}"
+          helm push "$package_dir"/*.tgz oci://ghcr.io/wiesmak/charts
