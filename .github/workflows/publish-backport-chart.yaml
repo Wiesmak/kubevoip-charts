@@ -30,6 +30,8 @@ jobs:
       - run: helm lint ./charts/kubevoip
       - run: helm lint ./charts/kubevoip --set userNamespaces=true
 
+      - run: helm package ./charts/kubevoip --destination /tmp/charts
+
       - name: Authenticate to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,6 +42,15 @@ jobs:
 
       - name: Package and publish chart
         run: |
+          version_args=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            case "$GITHUB_REF_NAME" in
+              chart-v*) chart_version=${GITHUB_REF_NAME#chart-v} ;;
+              *) chart_version=${GITHUB_REF_NAME#v} ;;
+            esac
+            version_args=(--version "$chart_version")
+          fi
+
           package_dir=$(mktemp -d)
-          helm package ./charts/kubevoip --destination "$package_dir"
+          helm package ./charts/kubevoip --destination "$package_dir" "${version_args[@]}"
           helm push "$package_dir"/*.tgz oci://ghcr.io/wiesmak/charts
