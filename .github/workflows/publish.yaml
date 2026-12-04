@@ -18,7 +18,8 @@ jobs:
   publish:
     if: |
       github.event_name == 'workflow_dispatch' ||
-      startsWith(github.ref, 'refs/tags/chart-v') ||
+      (github.repository != 'Wiesmak/kubevoip-charts' &&
+        startsWith(github.ref, 'refs/tags/chart-v')) ||
       (github.event_name == 'pull_request' &&
         github.event.pull_request.merged == true &&
         startsWith(github.event.pull_request.head.ref, 'chart/bump-v'))
